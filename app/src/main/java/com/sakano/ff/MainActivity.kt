@@ -174,7 +174,7 @@ class MainActivity : Activity() {
         val panel = card()
         panel.addView(label("SAKANO FF", 11f, red, true))
         space(panel, 8)
-        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "4.0.7"
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "4.1.0"
         panel.addView(label("Versão instalada: $version", 17f, white, true))
         space(panel, 10)
         panel.addView(label(message, 13f, muted))
@@ -377,7 +377,7 @@ class MainActivity : Activity() {
         val brandTitle = label("SAKANO FF", 23f, white, true).apply {
             letterSpacing = 0.035f
         }
-        val brandSubtitle = label("GRAVADOR DE TELA", 11f, red, true).apply {
+        val brandSubtitle = label("CLIP REPLAY • 30 SEGUNDOS", 11f, red, true).apply {
             letterSpacing = 0.055f
         }
         branding.addView(brandTitle)
@@ -445,9 +445,9 @@ class MainActivity : Activity() {
             panel.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
         }
 
-        entry("", "Início", "Controles de gravação") { showHome() }
-        entry("", "Biblioteca", "Vídeos salvos") { showVideos() }
-        entry("", "Ajustes", "Imagem, FPS e áudio") { showSettings() }
+        entry("", "Início", "Ativar Clip Replay") { showHome() }
+        entry("", "Biblioteca", "Clips salvos") { showVideos() }
+        entry("", "Ajustes", "Configurações do Clipador") { showSettings() }
         entry("", "Atualizações", "Verificar nova versão") { showUpdates() }
         entry("", "Sobre", "Informações e redes sociais") { showAbout() }
         val close = actionButton("FECHAR", true) { dialog.dismiss() }
@@ -466,75 +466,52 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         startPage("home", "")
-
-        // Tela principal focada exclusivamente na captura, sem cards informativos.
-        space(root, 34)
+        space(root, 28)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(22, 28, 22, 24)
+            setPadding(22, 28, 22, 26)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(29, 34, 44), Color.rgb(15, 18, 24))).apply {
+                intArrayOf(Color.rgb(31, 35, 45), Color.rgb(13, 16, 22))).apply {
                 cornerRadius = 30f
-                setStroke(1, Color.rgb(58, 66, 80))
+                setStroke(1, Color.rgb(65, 72, 86))
             }
         }
         root.addView(panel, LinearLayout.LayoutParams(-1, -2))
-
-        val live = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val badge = label("CLIP REPLAY  •  30 SEGUNDOS", 11f, red, true).apply { gravity = Gravity.CENTER }
+        panel.addView(badge)
+        space(panel, 24)
+        val orb = TextView(this).apply {
+            text = "30"
+            textSize = 34f
+            setTextColor(white)
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(13, 7, 13, 7)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(24, 58, 47)); cornerRadius = 40f
-            }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red); setStroke(3, Color.rgb(255, 115, 128)) }
+            elevation = 12f
         }
-        live.addView(label("●", 10f, green, true))
-        val liveText = label("  CAPTURA PRONTA", 10f, green, true)
-        live.addView(liveText)
-        panel.addView(live)
-        space(panel, 26)
-
-        statusView = label("PRONTO PARA GRAVAR", 18f, white, true).apply {
-            gravity = Gravity.CENTER
-            letterSpacing = 0.045f
-        }
+        panel.addView(orb, LinearLayout.LayoutParams(112, 112))
+        space(panel, 20)
+        statusView = label("CLIPADOR DESATIVADO", 18f, white, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.035f }
         panel.addView(statusView)
-        space(panel, 5)
-        timerView = label("00:00:00", 48f, white, true).apply {
-            gravity = Gravity.CENTER
-            letterSpacing = 0.06f
-        }
+        space(panel, 8)
+        timerView = label("TOQUE EM ATIVAR PARA COMEÇAR", 12f, muted, true).apply { gravity = Gravity.CENTER }
         panel.addView(timerView)
         space(panel, 12)
         errorView = label("", 11f, amber).apply { gravity = Gravity.CENTER }
         panel.addView(errorView)
         space(panel, 22)
-
-        recordButton = actionButton("●   INICIAR GRAVAÇÃO") { onRecordButton() }.apply {
-            textSize = 16f
-            minHeight = 66
+        recordButton = actionButton("ATIVAR CLIPADOR") { onRecordButton() }.apply {
+            textSize = 15f
+            minHeight = 62
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(255, 65, 84), Color.rgb(218, 39, 59))).apply { cornerRadius = 19f }
+                intArrayOf(Color.rgb(255, 65, 84), Color.rgb(218, 39, 59))).apply { cornerRadius = 18f }
         }
         panel.addView(recordButton, LinearLayout.LayoutParams(-1, -2))
-        space(panel, 12)
-        pauseButton = actionButton("Ⅱ   PAUSAR GRAVAÇÃO", true) { togglePause() }.apply {
-            textSize = 14f
-            minHeight = 58
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(42, 50, 63)); cornerRadius = 18f
-                setStroke(1, Color.rgb(64, 74, 90))
-            }
-        }
-        panel.addView(pauseButton, LinearLayout.LayoutParams(-1, -2))
-        space(panel, 18)
-
-        val mode = label("${prefs.getInt("resolution", 720)}p  ·  ${prefs.getInt("fps", 30)} FPS   |   ${audioModeLabel()}", 11f, muted, true).apply {
-            gravity = Gravity.CENTER
-        }
-        panel.addView(mode)
-        space(root, 18)
+        space(panel, 14)
+        panel.addView(label("720p  •  30 FPS  •  ÁUDIO INTERNO", 11f, muted, true).apply { gravity = Gravity.CENTER })
+        space(root, 16)
+        root.addView(label("O buffer fica temporariamente na memória. Um MP4 só é criado quando você toca na bolinha vermelha durante o jogo.", 12f, muted).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
         refreshHomeStatus()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -555,75 +532,63 @@ class MainActivity : Activity() {
 
     private fun refreshHomeStatus() {
         if (currentPage != "home" || statusView == null) return
-        val status = prefs.getString("recording_status", "Pronto") ?: "Pronto"
-        val base = prefs.getLong("recording_elapsed_base", 0L)
-        val started = prefs.getLong("recording_started_at", 0L)
-        val elapsed = if (status == "Gravando" && started > 0L) base + (SystemClock.elapsedRealtime() - started) else base
-        timerView?.text = formatDuration(elapsed)
+        val status = prefs.getString("clip_status", "Desativado") ?: "Desativado"
         when (status) {
-            "Gravando" -> {
-                statusView?.text = "●  GRAVANDO"
-                statusView?.setTextColor(red)
-                recordButton?.text = "■  PARAR E SALVAR"
-                pauseButton?.text = "Ⅱ  PAUSAR GRAVAÇÃO"
-                pauseButton?.isEnabled = true
+            "Ativo" -> {
+                statusView?.text = "●  CLIPADOR ATIVO"
+                statusView?.setTextColor(green)
+                timerView?.text = "BUFFER TEMPORÁRIO • ÚLTIMOS 30s"
+                recordButton?.text = "DESATIVAR CLIPADOR"
+                recordButton?.isEnabled = true
             }
-            "Pausado" -> {
-                statusView?.text = "Ⅱ  PAUSADO"
+            "Preparando" -> {
+                statusView?.text = "PREPARANDO CLIPADOR..."
                 statusView?.setTextColor(amber)
-                recordButton?.text = "■  PARAR E SALVAR"
-                pauseButton?.text = "▶  CONTINUAR GRAVAÇÃO"
-                pauseButton?.isEnabled = true
-            }
-            "Preparando", "Finalizando" -> {
-                statusView?.text = if (status == "Preparando") "PREPARANDO..." else "SALVANDO VÍDEO..."
-                statusView?.setTextColor(amber)
+                timerView?.text = "INICIALIZANDO CAPTURA E ÁUDIO"
                 recordButton?.text = "AGUARDE..."
-                pauseButton?.isEnabled = false
+                recordButton?.isEnabled = false
             }
             "Erro" -> {
-                statusView?.text = "FALHA NA GRAVAÇÃO"
+                statusView?.text = "NÃO FOI POSSÍVEL INICIAR"
                 statusView?.setTextColor(red)
-                recordButton?.text = "●  TENTAR NOVAMENTE"
-                pauseButton?.isEnabled = false
+                timerView?.text = "VERIFIQUE AS PERMISSÕES"
+                recordButton?.text = "TENTAR NOVAMENTE"
+                recordButton?.isEnabled = true
             }
             else -> {
-                statusView?.text = "Pronto para gravar"
+                statusView?.text = "CLIPADOR DESATIVADO"
                 statusView?.setTextColor(white)
-                recordButton?.text = "●  INICIAR GRAVAÇÃO"
-                pauseButton?.text = "Ⅱ  PAUSAR GRAVAÇÃO"
-                pauseButton?.isEnabled = false
+                timerView?.text = "TOQUE EM ATIVAR PARA COMEÇAR"
+                recordButton?.text = "ATIVAR CLIPADOR"
+                recordButton?.isEnabled = true
             }
         }
-        val error = prefs.getString("recording_error", "") ?: ""
-        errorView?.text = error
+        errorView?.text = prefs.getString("clip_error", "") ?: ""
     }
 
     private fun onRecordButton() {
-        val status = prefs.getString("recording_status", "Pronto") ?: "Pronto"
-        if (status == "Gravando" || status == "Pausado") {
-            stopRecording()
-        } else if (status == "Preparando" || status == "Finalizando") {
-            Toast.makeText(this, "Aguarde a operação atual.", Toast.LENGTH_SHORT).show()
-        } else {
-            checkAudioPermission()
-        }
-    }
-
-    private fun togglePause() {
-        val status = prefs.getString("recording_status", "Pronto")
-        val action = if (status == "Pausado") RecordingService.ACTION_RESUME else RecordingService.ACTION_PAUSE
-        if (status == "Gravando" || status == "Pausado") {
-            startService(Intent(this, RecordingService::class.java).setAction(action))
-        }
+        val status = prefs.getString("clip_status", "Desativado") ?: "Desativado"
+        if (status == "Ativo") stopRecording()
+        else if (status == "Preparando") Toast.makeText(this, "Aguarde a inicialização.", Toast.LENGTH_SHORT).show()
+        else checkAudioPermission()
     }
 
     private fun checkAudioPermission() {
-        val audioMode = prefs.getString("audio_mode", "none") ?: "none"
-        if ((audioMode == "mic" || audioMode == "internal") && Build.VERSION.SDK_INT >= 23 &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingRecording = true
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 201)
+            return
+        }
+        checkOverlayAndLaunch()
+    }
+
+    private fun checkOverlayAndLaunch() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            try {
+                startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), 102)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Permita a exibição sobre outros apps para usar a bolinha.", Toast.LENGTH_LONG).show()
+            }
             return
         }
         launchProjection()
@@ -633,13 +598,13 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 201 && pendingRecording) {
             pendingRecording = false
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) launchProjection()
-            else Toast.makeText(this, "Permissão de áudio não concedida. Escolha outra fonte nas configurações.", Toast.LENGTH_LONG).show()
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) checkOverlayAndLaunch()
+            else Toast.makeText(this, "Permissão de áudio interno não concedida.", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun launchProjection() {
-        prefs.edit().putString("recording_status", "Preparando").putString("recording_error", "").putLong("recording_elapsed_base", 0L).apply()
+        prefs.edit().putString("clip_status", "Preparando").putString("clip_error", "").apply()
         refreshHomeStatus()
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         startActivityForResult(manager.createScreenCaptureIntent(), 101)
@@ -653,9 +618,12 @@ class MainActivity : Activity() {
             pendingInstallUri = null
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
                 if (uri != null) openInstaller(uri)
-            } else {
-                Toast.makeText(this, "A permissão de instalação não foi concedida.", Toast.LENGTH_LONG).show()
-            }
+            } else Toast.makeText(this, "A permissão de instalação não foi concedida.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (requestCode == 102) {
+            if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) checkAudioPermissionAfterOverlay()
+            else { prefs.edit().putString("clip_status", "Desativado").putString("clip_error", "Permissão da bolinha não concedida.").apply(); refreshHomeStatus() }
             return
         }
         if (requestCode != 101) return
@@ -663,81 +631,53 @@ class MainActivity : Activity() {
             val serviceIntent = Intent(this, RecordingService::class.java).apply {
                 putExtra("code", resultCode)
                 putExtra("data", data)
-                putExtra("audioMode", prefs.getString("audio_mode", "none") ?: "none")
-                putExtra("audio", (prefs.getString("audio_mode", "none") ?: "none") == "mic")
-                putExtra("resolution", prefs.getInt("resolution", 720))
-                putExtra("fps", prefs.getInt("fps", 30))
-                putExtra("gameMode", prefs.getBoolean("game_mode", true))
             }
             try {
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent) else startService(serviceIntent)
             } catch (e: Exception) {
-                prefs.edit().putString("recording_status", "Erro").putString("recording_error", e.message ?: "Não foi possível iniciar o serviço.").apply()
+                prefs.edit().putString("clip_status", "Erro").putString("clip_error", e.message ?: "Não foi possível iniciar o Clipador.").apply()
             }
-        } else {
-            prefs.edit().putString("recording_status", "Pronto").putString("recording_error", "Autorização de captura cancelada.").apply()
-        }
+        } else prefs.edit().putString("clip_status", "Desativado").putString("clip_error", "Autorização de captura cancelada.").apply()
         refreshHomeStatus()
     }
 
+    private fun checkAudioPermissionAfterOverlay() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingRecording = true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 201)
+        } else launchProjection()
+    }
+
     private fun stopRecording() {
-        try {
-            startService(Intent(this, RecordingService::class.java).setAction(RecordingService.ACTION_STOP))
-        } catch (e: Exception) {
-            prefs.edit().putString("recording_error", e.message ?: "Não foi possível parar a gravação.").apply()
-        }
+        try { startService(Intent(this, RecordingService::class.java).setAction(RecordingService.ACTION_STOP)) }
+        catch (e: Exception) { prefs.edit().putString("clip_error", e.message ?: "Não foi possível desativar o Clipador.").apply() }
     }
 
     private fun showSettings() {
         startPage("settings", "Ajustes")
         val intro = card().apply {
-            addView(label("CONTROLE DA GRAVAÇÃO", 11f, red, true))
-            space(this, 5)
-            addView(label("Configure a imagem e o áudio do seu vídeo.", 13f, muted))
+            addView(label("PERFIL CLIP REPLAY", 11f, red, true))
+            space(this, 7)
+            addView(label("720p • 30 FPS • H.264 • AAC interno", 17f, white, true))
+            space(this, 6)
+            addView(label("Configuração equilibrada para reduzir o impacto no desempenho durante o jogo.", 12f, muted))
         }
-        root.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
-
-        val gameModeEnabled = prefs.getBoolean("game_mode", true)
-        setting("Modo Jogo", if (gameModeEnabled) "Ativado · 720p · 30 FPS · Econômica" else "Desativado · configurações personalizadas") {
-            val enable = !prefs.getBoolean("game_mode", true)
-            val edit = prefs.edit().putBoolean("game_mode", enable)
-            if (enable) {
-                edit.putInt("resolution", 720)
-                    .putInt("fps", 30)
-                    .putString("quality", "Econômica")
-            }
-            edit.apply()
-            showSettings()
+        root.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val audio = card().apply {
+            addView(label("ÁUDIO DO JOGO", 11f, red, true))
+            space(this, 6)
+            addView(label("Captura interna em AAC. O microfone não é utilizado.", 13f, white))
         }
-        setting("Resolução", "${prefs.getInt("resolution", 720)}p") {
-            choose("Resolução", arrayOf("480p", "720p", "1080p", "1440p")) { i ->
-                prefs.edit().putInt("resolution", listOf(480, 720, 1080, 1440)[i]).apply(); showSettings()
-            }
+        root.addView(audio, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val buffer = card().apply {
+            addView(label("BUFFER TEMPORÁRIO", 11f, red, true))
+            space(this, 6)
+            addView(label("Somente os últimos 30 segundos ficam em memória. O MP4 é criado apenas quando você toca na bolinha.", 13f, muted))
         }
-        setting("Taxa de quadros", "${prefs.getInt("fps", 30)} FPS") {
-            choose("Taxa de quadros", arrayOf("24 FPS", "30 FPS", "60 FPS")) { i ->
-                prefs.edit().putInt("fps", listOf(24, 30, 60)[i]).apply(); showSettings()
-            }
-        }
-        setting("Qualidade", prefs.getString("quality", "Normal") ?: "Normal") {
-            choose("Qualidade do vídeo", arrayOf("Econômica", "Normal", "Alta", "Máxima")) { i ->
-                prefs.edit().putString("quality", listOf("Econômica", "Normal", "Alta", "Máxima")[i]).apply(); showSettings()
-            }
-        }
-        setting("Áudio da gravação", audioModeLabel()) {
-            choose("Fonte de áudio", arrayOf("Sem áudio", "Áudio interno", "Microfone")) { i ->
-                val mode = listOf("none", "internal", "mic")[i]
-                prefs.edit().putString("audio_mode", mode).putBoolean("audio", mode == "mic").apply()
-                if (mode == "internal" && Build.VERSION.SDK_INT < 29) Toast.makeText(this, "Áudio interno exige Android 10 ou superior.", Toast.LENGTH_LONG).show()
-                showSettings()
-            }
-        }
-        setting("Pasta de gravação", "Movies/Sakano FF") {
-            AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setTitle("Pasta de gravação")
-                .setMessage("Seus vídeos ficam em Movies/Sakano FF e também aparecem na galeria do aparelho.")
-                .setPositiveButton("Entendi", null).show()
-        }
+        root.addView(buffer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        root.addView(actionButton("PERMISSÃO DA BOLINHA", true) {
+            if (Build.VERSION.SDK_INT >= 23) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun audioModeLabel(): String = when (prefs.getString("audio_mode", "none")) {
@@ -771,7 +711,7 @@ class MainActivity : Activity() {
             val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             val projection = arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.DURATION)
             try {
-                contentResolver.query(collection, projection, "${MediaStore.Video.Media.RELATIVE_PATH}=?", arrayOf("Movies/Sakano FF/"), "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { c ->
+                contentResolver.query(collection, projection, "${MediaStore.Video.Media.RELATIVE_PATH}=?", arrayOf("Movies/Sakano FF/Clips/"), "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { c ->
                     while (c.moveToNext()) {
                         val uri = Uri.withAppendedPath(collection, c.getLong(0).toString())
                         result.add(VideoItem(uri, c.getString(1) ?: "Vídeo", c.getLong(2), c.getLong(3), c.getLong(4)))
@@ -779,7 +719,7 @@ class MainActivity : Activity() {
                 }
             } catch (_: Exception) {}
         } else {
-            val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MOVIES), "Sakano FF")
+            val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MOVIES), "Sakano FF/Clips")
             dir.listFiles()?.filter { it.extension.equals("mp4", true) }?.sortedByDescending { it.lastModified() }?.forEach { file ->
                 val uri = androidx.core.content.FileProvider.getUriForFile(this, "com.sakano.ff.provider", file)
                 result.add(VideoItem(uri, file.name, file.length(), file.lastModified() / 1000, 0))
@@ -794,8 +734,8 @@ class MainActivity : Activity() {
         val summary = card().apply {
             addView(label("SEUS VÍDEOS", 11f, red, true))
             space(this, 5)
-            addView(label("${videos.size} ${if (videos.size == 1) "gravação salva" else "gravações salvas"}", 19f, white, true))
-            addView(label("Armazenados em Movies/Sakano FF", 12f, muted))
+            addView(label("${videos.size} ${if (videos.size == 1) "Clip salvo" else "Clips salvos"}", 19f, white, true))
+            addView(label("Armazenados em Movies/Sakano FF/Clips", 12f, muted))
         }
         root.addView(summary, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         if (videos.isEmpty()) {
@@ -806,9 +746,9 @@ class MainActivity : Activity() {
                 space(this, 12)
                 addView(label("Sua biblioteca está pronta", 18f, white, true).apply { gravity = Gravity.CENTER })
                 space(this, 5)
-                addView(label("Quando você salvar sua primeira gravação, ela aparecerá aqui para assistir ou compartilhar.", 13f, muted).apply { gravity = Gravity.CENTER; textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER })
+                addView(label("Quando você salvar seu primeiro Clip pela bolinha, ele aparecerá aqui para assistir ou compartilhar.", 13f, muted).apply { gravity = Gravity.CENTER; textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER })
                 space(this, 18)
-                addView(actionButton("●  IR PARA GRAVAÇÃO") { showHome() }, LinearLayout.LayoutParams(-1, -2))
+                addView(actionButton("●  ATIVAR CLIPADOR") { showHome() }, LinearLayout.LayoutParams(-1, -2))
             }
             root.addView(empty)
             return
@@ -877,24 +817,24 @@ class MainActivity : Activity() {
         startPage("about", "Sobre o Sakano FF")
         val hero = card().apply {
             setPadding(20, 22, 20, 22)
-            addView(label("SAKANO FF 4.0.2", 22f, white, true))
+            addView(label("SAKANO FF 4.1.0", 22f, white, true))
             space(this, 7)
-            addView(label("GRAVADOR LEVE PARA CELULARES DE ENTRADA", 10f, red, true))
+            addView(label("CLIP REPLAY LEVE PARA JOGOS", 10f, red, true))
             space(this, 13)
-            addView(label("Um gravador de tela Android em desenvolvimento, pensado para funcionar com eficiência em aparelhos com pouca memória e recursos modestos.", 14f, muted))
+            addView(label("Um Clip Replay Android que mantém os últimos 30 segundos temporariamente disponíveis e salva um MP4 somente quando você toca na bolinha.", 14f, muted))
         }
         root.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
 
         val mission = card()
         mission.addView(label("NOSSA PROPOSTA", 11f, red, true))
         space(mission, 8)
-        mission.addView(label("Gravação simples, controles essenciais e foco em baixo consumo, sem recursos desnecessários.", 13f, muted))
+        mission.addView(label("Clips rápidos, áudio interno do jogo e foco em baixo consumo, sem gravação completa salva.", 13f, muted))
         root.addView(mission, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
 
         val features = card()
         features.addView(label("RECURSOS", 11f, red, true))
         space(features, 8)
-        features.addView(label("• Gravação de tela\n• Biblioteca para assistir e compartilhar\n• Áudio interno quando permitido pelo Android e microfone\n• Modo Jogo com perfil leve de 720p e 30 FPS", 13f, muted))
+        features.addView(label("• Buffer temporário de 30 segundos\n• Bolinha flutuante para salvar o Clip\n• Áudio interno em AAC quando permitido pelo jogo\n• Vídeo H.264 em 720p e 30 FPS", 13f, muted))
         root.addView(features, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 22 })
 
         val socialArea = LinearLayout(this).apply {

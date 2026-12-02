@@ -2,7 +2,7 @@ name: Sakano FF - Build and Publish Update
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
