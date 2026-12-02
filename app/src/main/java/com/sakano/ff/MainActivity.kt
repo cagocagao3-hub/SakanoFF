@@ -44,11 +44,11 @@ class MainActivity : Activity() {
     private var errorView: TextView? = null
     private var pendingInstallUri: Uri? = null
 
-    private val bg = Color.rgb(10, 12, 16)
-    private val cardColor = Color.rgb(22, 26, 33)
+    private val bg = Color.rgb(8, 10, 14)
+    private val cardColor = Color.rgb(19, 23, 31)
     private val white = Color.WHITE
-    private val muted = Color.rgb(151, 161, 176)
-    private val red = Color.rgb(239, 55, 72)
+    private val muted = Color.rgb(145, 155, 171)
+    private val red = Color.rgb(244, 50, 68)
     private val green = Color.rgb(42, 203, 119)
     private val amber = Color.rgb(255, 177, 66)
     private val handler = Handler(Looper.getMainLooper())
@@ -103,14 +103,6 @@ class MainActivity : Activity() {
                         canvas.drawLine(x1, y1, x2, y2, paint)
                     }
                 }
-                "vip" -> {
-                    val star = Path().apply {
-                        moveTo(24f, 7f); lineTo(29f, 18f); lineTo(41f, 19f); lineTo(32f, 27f)
-                        lineTo(35f, 40f); lineTo(24f, 33f); lineTo(13f, 40f); lineTo(16f, 27f)
-                        lineTo(7f, 19f); lineTo(19f, 18f); close()
-                    }
-                    canvas.drawPath(star, paint)
-                }
                 "updates" -> {
                     canvas.drawArc(RectF(10f, 10f, 38f, 38f), 205f, 250f, false, paint)
                     val p1 = Path().apply { moveTo(9f, 13f); lineTo(10f, 23f); lineTo(19f, 20f) }
@@ -130,6 +122,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("sakano_settings", MODE_PRIVATE)
+        // 4.1.3: todos os recursos são gratuitos; remove a antiga flag local de VIP.
+        prefs.edit().remove("vip_verified").apply()
         // Configuração inicial equilibrada para aparelhos de entrada.
         val savedAudioMode = prefs.getString("audio_mode", if (prefs.getBoolean("audio", false)) "mic" else "none") ?: "none"
         val normalizedAudioMode = if (savedAudioMode == "mix") "none" else savedAudioMode
@@ -308,6 +302,7 @@ class MainActivity : Activity() {
             textSize = size
             setTextColor(color)
             typeface = Typeface.create(if (bold) "sans-serif-medium" else "sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            letterSpacing = if (bold) 0.005f else 0f
             if (Build.VERSION.SDK_INT >= 21) fontFeatureSettings = "tnum"
         }
 
@@ -317,11 +312,11 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(18, 18, 18, 18)
+        setPadding(18, 17, 18, 17)
         background = GradientDrawable().apply {
             setColor(cardColor)
-            cornerRadius = 22f
-            setStroke(1, Color.rgb(42, 49, 60))
+            cornerRadius = 20f
+            setStroke(1, Color.rgb(39, 46, 58))
         }
         elevation = 3f
     }
@@ -332,12 +327,14 @@ class MainActivity : Activity() {
             textSize = 14f
             isAllCaps = false
             setTextColor(white)
+            letterSpacing = 0.015f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             background = GradientDrawable().apply {
-                setColor(if (secondary) Color.rgb(43, 51, 63) else red)
-                cornerRadius = 16f
+                setColor(if (secondary) Color.rgb(34, 40, 51) else red)
+                cornerRadius = 14f
             }
-            setPadding(12, 8, 12, 8)
-            minHeight = 46
+            setPadding(12, 7, 12, 7)
+            minHeight = 44
             setOnClickListener { action() }
         }
 
@@ -383,10 +380,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brandTitle = label("SAKANO FF", 21f, white, true).apply {
+        val brandTitle = label("Sakano FF", 22f, white, true).apply {
             letterSpacing = 0.035f
         }
-        val brandSubtitle = label("CLIP REPLAY • 30 SEGUNDOS", 10f, red, true).apply {
+        val brandSubtitle = label("CLIP REPLAY  /  30 SEGUNDOS", 9f, red, true).apply {
             letterSpacing = 0.055f
         }
         branding.addView(brandTitle)
@@ -411,9 +408,9 @@ class MainActivity : Activity() {
                 setStroke(1, Color.rgb(55, 64, 78))
             }
         }
-        panel.addView(label("SAKANO FF", 19f, white, true))
+        panel.addView(label("Sakano FF", 20f, white, true))
         space(panel, 3)
-        panel.addView(label("NAVEGAÇÃO", 10f, red, true))
+        panel.addView(label("MENU", 10f, red, true))
         space(panel, 16)
 
         fun entry(symbol: String, title: String, subtitle: String, action: () -> Unit) {
@@ -435,7 +432,6 @@ class MainActivity : Activity() {
                 "Biblioteca" -> "library"
                 "Ajustes" -> "settings"
                 "Atualizações" -> "updates"
-                "VIP" -> "vip"
                 else -> "about"
             }
             val glyph = SakanoIcon(iconKind).apply {
@@ -458,7 +454,6 @@ class MainActivity : Activity() {
         entry("", "Início", "Ativar Clip Replay") { showHome() }
         entry("", "Biblioteca", "Clips salvos") { showVideos() }
         entry("", "Ajustes", "Configurações do Clipador") { showSettings() }
-        entry("", "VIP", "Recursos premium do Sakano FF") { showVip() }
         entry("", "Atualizações", "Verificar nova versão") { showUpdates() }
         entry("", "Sobre", "Informações e redes sociais") { showAbout() }
         val close = actionButton("FECHAR", true) { dialog.dismiss() }
@@ -481,18 +476,18 @@ class MainActivity : Activity() {
         val active = prefs.getString("clip_status", "Desativado") == "Ativo"
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 18)
+            setPadding(18, 17, 18, 17)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(29, 33, 42), Color.rgb(16, 19, 25))).apply {
-                cornerRadius = 20f
-                setStroke(1, Color.rgb(53, 61, 74))
+                intArrayOf(Color.rgb(25, 30, 40), Color.rgb(15, 18, 25))).apply {
+                cornerRadius = 22f
+                setStroke(1, Color.rgb(43, 51, 64))
             }
         }
         root.addView(panel, LinearLayout.LayoutParams(-1, -2))
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titleCol.addView(label("CLIP REPLAY", 17f, white, true))
-        titleCol.addView(label("Últimos 30 segundos", 12f, muted))
+        titleCol.addView(label("Clip Replay", 18f, white, true))
+        titleCol.addView(label("Capture os melhores momentos", 12f, muted))
         top.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f))
         val state = label(if (active) "ATIVO" else "DESATIVADO", 10f, if (active) green else muted, true).apply {
             setPadding(10, 7, 10, 7)
@@ -504,14 +499,14 @@ class MainActivity : Activity() {
         val orbRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.VERTICAL }
         val orb = TextView(this).apply {
             text = "30"
-            textSize = 27f
+            textSize = 24f
             setTextColor(white)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             gravity = Gravity.CENTER
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red); setStroke(2, Color.rgb(255, 115, 128)) }
             elevation = 6f
         }
-        orbRow.addView(orb, LinearLayout.LayoutParams(58, 58))
+        orbRow.addView(orb, LinearLayout.LayoutParams(54, 54))
         space(orbRow, 10)
         statusView = label(if (active) "Clipador ativo" else "Pronto para começar", 16f, if (active) green else white, true).apply { gravity = Gravity.CENTER }
         orbRow.addView(statusView)
@@ -527,7 +522,7 @@ class MainActivity : Activity() {
         }
         panel.addView(recordButton, LinearLayout.LayoutParams(-1, -2))
         space(panel, 10)
-        panel.addView(label("720p  ·  30 FPS  ·  Áudio interno", 11f, muted).apply { gravity = Gravity.CENTER })
+        panel.addView(label("720p  ·  30 FPS  ·  Áudio do jogo", 11f, muted).apply { gravity = Gravity.CENTER })
 
         space(root, 12)
         val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -538,8 +533,8 @@ class MainActivity : Activity() {
             addView(label(value, 17f, white, true))
         }
         val clips = getVideos().size
-        stats.addView(stat("CLIPS SALVOS", clips.toString()), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 })
-        stats.addView(stat("ARMAZENAMENTO", availableStorage()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 6 })
+        stats.addView(stat("CLIPS", clips.toString()), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 })
+        stats.addView(stat("ESPAÇO LIVRE", availableStorage()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 6 })
         root.addView(stats)
         space(root, 12)
         val shortcuts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -547,7 +542,6 @@ class MainActivity : Activity() {
         shortcuts.addView(actionButton("Ajustes", true) { showSettings() }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 5 })
         root.addView(shortcuts)
         space(root, 9)
-        root.addView(actionButton("Conhecer o Sakano VIP", true) { showVip() }, LinearLayout.LayoutParams(-1, -2))
         refreshHomeStatus()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -692,9 +686,9 @@ class MainActivity : Activity() {
     private fun showSettings() {
         startPage("settings", "Ajustes")
         val intro = card().apply {
-            addView(label("CONFIGURAÇÃO DO CLIP REPLAY", 11f, red, true))
+            addView(label("PREFERÊNCIAS", 10f, red, true))
             space(this, 7)
-            addView(label("Ajuste o equilíbrio entre qualidade e desempenho.", 13f, muted))
+            addView(label("Personalize o Clip Replay do seu jeito. Todos os recursos são gratuitos.", 13f, muted))
         }
         root.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
 
@@ -704,13 +698,14 @@ class MainActivity : Activity() {
                 showSettings()
             }
         }
-        setting("Qualidade de vídeo", if (prefs.getInt("clip_bitrate", 2_800_000) >= 3_300_000) "Alta · VIP" else "Equilibrada · grátis") {
-            if (prefs.getBoolean("vip_verified", false)) {
-                choose("Qualidade de vídeo", arrayOf("Equilibrada", "Alta · VIP")) { index ->
-                    prefs.edit().putInt("clip_bitrate", if (index == 0) 2_800_000 else 3_600_000).apply()
-                    showSettings()
-                }
-            } else showVip()
+        setting("Qualidade de vídeo", when {
+            prefs.getInt("clip_bitrate", 2_800_000) >= 3_300_000 -> "Alta · grátis"
+            else -> "Equilibrada · grátis"
+        }) {
+            choose("Qualidade de vídeo", arrayOf("Equilibrada · recomendada", "Alta · mais nitidez")) { index ->
+                prefs.edit().putInt("clip_bitrate", if (index == 0) 2_800_000 else 3_600_000).apply()
+                showSettings()
+            }
         }
         setting("Tamanho da bolinha", "${prefs.getInt("bubble_size", 42)} dp • arraste para mover") {
             choose("Tamanho da bolinha", arrayOf("Pequena • 38 dp", "Compacta • 42 dp", "Média • 48 dp")) { index ->
@@ -742,64 +737,6 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, -2))
         space(root, 12)
         root.addView(label("DICA: mantenha a bolinha pressionada e arraste para posicioná-la onde não atrapalhe os controles do jogo.", 11f, muted))
-    }
-
-    private fun showVip() {
-        startPage("vip", "Sakano VIP")
-        val verified = prefs.getBoolean("vip_verified", false)
-        val hero = card().apply {
-            setPadding(20, 20, 20, 20)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(61, 42, 19), Color.rgb(27, 25, 24))).apply {
-                cornerRadius = 20f
-                setStroke(1, Color.rgb(133, 99, 48))
-            }
-            addView(label("SAKANO VIP", 11f, Color.rgb(255, 204, 105), true))
-            space(this, 8)
-            addView(label(if (verified) "VIP ativado" else "Mais controle. Mais opções.", 21f, white, true))
-            space(this, 7)
-            addView(label(if (verified) "Sua assinatura VIP foi reconhecida neste dispositivo." else "Um plano opcional para apoiar o projeto e liberar recursos extras.", 13f, Color.rgb(207, 195, 174)))
-        }
-        root.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        val included = card()
-        included.addView(label("RECURSOS VIP", 11f, Color.rgb(255, 204, 105), true))
-        space(included, 10)
-        fun benefit(name: String, description: String) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val tick = label("✦", 17f, Color.rgb(255, 204, 105), true)
-            row.addView(tick, LinearLayout.LayoutParams(28, -2))
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(label(name, 14f, white, true))
-            col.addView(label(description, 11f, muted))
-            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-            included.addView(row)
-            space(included, 12)
-        }
-        benefit("Qualidade alta", "Bitrate maior para clips mais nítidos, se o aparelho suportar.")
-        benefit("Temas exclusivos", "Personalização visual da interface e da bolinha — em desenvolvimento.")
-        benefit("Apoio ao projeto", "Ajude a manter o Sakano FF evoluindo.")
-        root.addView(included, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        val free = card()
-        free.addView(label("PLANO GRATUITO", 11f, green, true))
-        space(free, 7)
-        free.addView(label("O Clip Replay de 30 segundos, 720p equilibrado, áudio interno compatível e biblioteca continuam gratuitos.", 13f, muted))
-        root.addView(free, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        if (verified) {
-            root.addView(actionButton("VIP ATIVO", true) { Toast.makeText(this, "Seu VIP está ativo.", Toast.LENGTH_SHORT).show() }, LinearLayout.LayoutParams(-1, -2))
-        } else {
-            root.addView(actionButton("COMPRAR VIP", false) {
-                AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                    .setTitle("Compras VIP ainda não ativadas")
-                    .setMessage("Para receber pagamentos reais com segurança, o Sakano FF precisa ser publicado no Google Play, ter um produto de assinatura configurado no Play Console e validar cada compra. Não existe cobrança ativa nesta versão.")
-                    .setPositiveButton("Entendi", null)
-                    .show()
-            }, LinearLayout.LayoutParams(-1, -2))
-            space(root, 8)
-            root.addView(label("A compra ainda não está disponível. Não faça pagamentos por links externos ou transferências nesta versão. O acesso VIP só será liberado após validação oficial da compra.", 11f, muted).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
-        }
     }
 
     private fun audioModeLabel(): String = when (prefs.getString("audio_mode", "none")) {
