@@ -212,7 +212,7 @@ class MainActivity : Activity() {
         panel.addView(label("Versão $version", 17f, green, true).apply { gravity = Gravity.CENTER })
         space(panel, 12)
         panel.addView(label("Esta atualização é obrigatória para continuar usando o aplicativo. Atualize para receber as melhorias e correções mais recentes.", 15f, muted).apply { gravity = Gravity.CENTER; textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER })
-        space(panel, 24)
+        space(panel, 14)
         panel.addView(actionButton("BAIXAR E ATUALIZAR") { downloadAndInstall(apkUrl) }, LinearLayout.LayoutParams(-1, -2))
         space(panel, 12)
         panel.addView(label("A instalação será confirmada pelo Android.", 11f, muted).apply { gravity = Gravity.CENTER })
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 20, 18, 28)
+            setPadding(14, 14, 14, 22)
             setBackgroundColor(bg)
         }
         scroll.addView(root)
@@ -369,22 +369,22 @@ class MainActivity : Activity() {
             contentDescription = "Abrir menu"
             setOnClickListener { openMenu() }
         }
-        header.addView(menu, LinearLayout.LayoutParams(56, 56).apply { rightMargin = 14 })
+        header.addView(menu, LinearLayout.LayoutParams(44, 44).apply { rightMargin = 11 })
         val branding = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brandTitle = label("SAKANO FF", 23f, white, true).apply {
+        val brandTitle = label("SAKANO FF", 21f, white, true).apply {
             letterSpacing = 0.035f
         }
-        val brandSubtitle = label("CLIP REPLAY • 30 SEGUNDOS", 11f, red, true).apply {
+        val brandSubtitle = label("CLIP REPLAY • 30 SEGUNDOS", 10f, red, true).apply {
             letterSpacing = 0.055f
         }
         branding.addView(brandTitle)
         branding.addView(brandSubtitle)
         header.addView(branding)
         root.addView(header)
-        space(root, if (title.isBlank()) 17 else 23)
+        space(root, if (title.isBlank()) 12 else 18)
         if (title.isNotBlank()) {
             root.addView(label(title, 24f, white, true))
             space(root, 5)
@@ -466,21 +466,21 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         startPage("home", "")
-        space(root, 28)
+        space(root, 12)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(22, 28, 22, 26)
+            setPadding(16, 18, 16, 18)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(31, 35, 45), Color.rgb(13, 16, 22))).apply {
-                cornerRadius = 30f
+                cornerRadius = 22f
                 setStroke(1, Color.rgb(65, 72, 86))
             }
         }
         root.addView(panel, LinearLayout.LayoutParams(-1, -2))
         val badge = label("CLIP REPLAY  •  30 SEGUNDOS", 11f, red, true).apply { gravity = Gravity.CENTER }
         panel.addView(badge)
-        space(panel, 24)
+        space(panel, 14)
         val orb = TextView(this).apply {
             text = "30"
             textSize = 34f
@@ -490,8 +490,8 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red); setStroke(3, Color.rgb(255, 115, 128)) }
             elevation = 12f
         }
-        panel.addView(orb, LinearLayout.LayoutParams(112, 112))
-        space(panel, 20)
+        panel.addView(orb, LinearLayout.LayoutParams(70, 70))
+        space(panel, 12)
         statusView = label("CLIPADOR DESATIVADO", 18f, white, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.035f }
         panel.addView(statusView)
         space(panel, 8)
@@ -500,18 +500,34 @@ class MainActivity : Activity() {
         space(panel, 12)
         errorView = label("", 11f, amber).apply { gravity = Gravity.CENTER }
         panel.addView(errorView)
-        space(panel, 22)
+        space(panel, 14)
         recordButton = actionButton("ATIVAR CLIPADOR") { onRecordButton() }.apply {
             textSize = 15f
-            minHeight = 62
+            minHeight = 50
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.rgb(255, 65, 84), Color.rgb(218, 39, 59))).apply { cornerRadius = 18f }
         }
         panel.addView(recordButton, LinearLayout.LayoutParams(-1, -2))
-        space(panel, 14)
-        panel.addView(label("720p  •  30 FPS  •  ÁUDIO INTERNO", 11f, muted, true).apply { gravity = Gravity.CENTER })
-        space(root, 16)
-        root.addView(label("O buffer fica temporariamente na memória. Um MP4 só é criado quando você toca na bolinha vermelha durante o jogo.", 12f, muted).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
+        space(panel, 10)
+        panel.addView(label("${prefs.getInt("clip_resolution", 720)}p  •  30 FPS  •  ÁUDIO INTERNO", 11f, muted, true).apply { gravity = Gravity.CENTER })
+        space(root, 12)
+        val info = card()
+        info.orientation = LinearLayout.VERTICAL
+        info.addView(label("SEU CLIP REPLAY", 10f, red, true))
+        space(info, 5)
+        info.addView(label("O buffer fica temporariamente na memória. O MP4 só é criado quando você toca na bolinha durante o jogo.", 12f, muted))
+        space(info, 10)
+        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val clipCount = getVideos().size
+        val statText = label("$clipCount ${if (clipCount == 1) "clip salvo" else "clips salvos"}", 12f, white, true)
+        stats.addView(statText, LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(label(availableStorage(), 11f, muted))
+        info.addView(stats)
+        root.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+        val quick = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        quick.addView(actionButton("BIBLIOTECA", true) { showVideos() }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 5 })
+        quick.addView(actionButton("AJUSTES", true) { showSettings() }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 5 })
+        root.addView(quick)
         refreshHomeStatus()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -656,28 +672,54 @@ class MainActivity : Activity() {
     private fun showSettings() {
         startPage("settings", "Ajustes")
         val intro = card().apply {
-            addView(label("PERFIL CLIP REPLAY", 11f, red, true))
+            addView(label("CONFIGURAÇÃO DO CLIP REPLAY", 11f, red, true))
             space(this, 7)
-            addView(label("720p • 30 FPS • H.264 • AAC interno", 17f, white, true))
-            space(this, 6)
-            addView(label("Configuração equilibrada para reduzir o impacto no desempenho durante o jogo.", 12f, muted))
+            addView(label("Ajuste o equilíbrio entre qualidade e desempenho.", 13f, muted))
         }
         root.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        setting("Resolução do Clip", "${prefs.getInt("clip_resolution", 720)}p • 30 FPS") {
+            choose("Resolução do Clip", arrayOf("720p • recomendado", "540p • mais leve")) { index ->
+                prefs.edit().putInt("clip_resolution", if (index == 0) 720 else 540).apply()
+                showSettings()
+            }
+        }
+        setting("Qualidade de vídeo", if (prefs.getInt("clip_bitrate", 2_800_000) >= 3_300_000) "Alta • arquivo maior" else "Equilibrada • menor consumo") {
+            choose("Qualidade de vídeo", arrayOf("Equilibrada", "Alta")) { index ->
+                prefs.edit().putInt("clip_bitrate", if (index == 0) 2_800_000 else 3_600_000).apply()
+                showSettings()
+            }
+        }
+        setting("Tamanho da bolinha", "${prefs.getInt("bubble_size", 42)} dp • arraste para mover") {
+            choose("Tamanho da bolinha", arrayOf("Pequena • 38 dp", "Compacta • 42 dp", "Média • 48 dp")) { index ->
+                val size = when (index) { 0 -> 38; 2 -> 48; else -> 42 }
+                prefs.edit().putInt("bubble_size", size).apply()
+                Toast.makeText(this, "O novo tamanho será aplicado ao reativar o Clipador.", Toast.LENGTH_LONG).show()
+                showSettings()
+            }
+        }
+
         val audio = card().apply {
             addView(label("ÁUDIO DO JOGO", 11f, red, true))
             space(this, 6)
-            addView(label("Captura interna em AAC. O microfone não é utilizado.", 13f, white))
+            addView(label("Captura interna em AAC. O microfone não é utilizado. Alguns jogos bloqueiam a captura de áudio.", 13f, muted))
         }
         root.addView(audio, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
         val buffer = card().apply {
             addView(label("BUFFER TEMPORÁRIO", 11f, red, true))
             space(this, 6)
-            addView(label("Somente os últimos 30 segundos ficam em memória. O MP4 é criado apenas quando você toca na bolinha.", 13f, muted))
+            addView(label("Últimos 30 segundos em memória, com limite de uso. O MP4 só é criado quando você toca na bolinha.", 13f, muted))
         }
         root.addView(buffer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-        root.addView(actionButton("PERMISSÃO DA BOLINHA", true) {
+        root.addView(actionButton("RESTAURAR POSIÇÃO DA BOLINHA", true) {
+            prefs.edit().remove("bubble_x").remove("bubble_y").apply()
+            Toast.makeText(this, "A posição padrão será aplicada ao reativar.", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
+        root.addView(actionButton("PERMISSÃO DE SOBREPOSIÇÃO", true) {
             if (Build.VERSION.SDK_INT >= 23) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }, LinearLayout.LayoutParams(-1, -2))
+        space(root, 12)
+        root.addView(label("DICA: mantenha a bolinha pressionada e arraste para posicioná-la onde não atrapalhe os controles do jogo.", 11f, muted))
     }
 
     private fun audioModeLabel(): String = when (prefs.getString("audio_mode", "none")) {
@@ -817,7 +859,7 @@ class MainActivity : Activity() {
         startPage("about", "Sobre o Sakano FF")
         val hero = card().apply {
             setPadding(20, 22, 20, 22)
-            addView(label("SAKANO FF 4.1.0", 22f, white, true))
+            addView(label("SAKANO FF 4.1.1", 22f, white, true))
             space(this, 7)
             addView(label("CLIP REPLAY LEVE PARA JOGOS", 10f, red, true))
             space(this, 13)

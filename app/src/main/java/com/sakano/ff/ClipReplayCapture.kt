@@ -240,6 +240,6 @@ class ClipReplayCapture(
         private const val CLIP_US = 30_000_000L
         private const val BUFFER_US = 32_000_000L
         // Limite rígido para aparelhos com pouca RAM; bitrate também é limitado a 2,8 Mbps.
-        private const val MAX_BUFFER_BYTES = 14L * 1024L * 1024L
+        private const val MAX_BUFFER_BYTES = 18L * 1024L * 1024L
     }
 }

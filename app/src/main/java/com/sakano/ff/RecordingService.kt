@@ -13,7 +13,10 @@ import android.media.projection.MediaProjectionManager
 import android.os.*
 import android.provider.MediaStore
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
+import kotlin.math.abs
 import android.widget.TextView
 
 class RecordingService : Service() {
@@ -74,14 +77,15 @@ class RecordingService : Service() {
             val dm = resources.displayMetrics
             val realWidth = dm.widthPixels
             val realHeight = dm.heightPixels
-            val maxLongEdge = 1280f
-            val scale = minOf(1f, maxLongEdge / maxOf(realWidth, realHeight).toFloat())
+            val targetLongEdge = if (prefs.getInt("clip_resolution", 720) <= 540) 960f else 1280f
+            val scale = minOf(1f, targetLongEdge / maxOf(realWidth, realHeight).toFloat())
             val width = ((realWidth * scale).toInt() / 2 * 2).coerceAtLeast(2)
             val height = ((realHeight * scale).toInt() / 2 * 2).coerceAtLeast(2)
             projection?.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() { if (capture != null) stopClipper() }
             }, Handler(Looper.getMainLooper()))
-            val engine = ClipReplayCapture(projection!!, width, height, 30, 2_800_000)
+            val targetBitrate = prefs.getInt("clip_bitrate", 2_800_000).coerceIn(1_500_000, 3_800_000)
+            val engine = ClipReplayCapture(projection!!, width, height, 30, targetBitrate)
             capture = engine
             val surface = engine.prepare()
             display = projection!!.createVirtualDisplay(
@@ -103,28 +107,83 @@ class RecordingService : Service() {
     private fun showBubble() {
         if (!android.provider.Settings.canDrawOverlays(this)) return
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val size = (58 * resources.displayMetrics.density).toInt()
+        val density = resources.displayMetrics.density
+        val sizeDp = prefs.getInt("bubble_size", 42).coerceIn(38, 48)
+        val size = (sizeDp * density).toInt()
         val view = TextView(this).apply {
             text = "30"
-            textSize = 18f
+            textSize = if (sizeDp <= 42) 13f else 15f
             setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             gravity = Gravity.CENTER
-            elevation = 10f
+            elevation = 8f * density
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.rgb(232, 35, 55))
-                setStroke((2 * resources.displayMetrics.density).toInt(), Color.WHITE)
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), Color.WHITE)
             }
-            contentDescription = "Salvar os últimos 30 segundos"
-            setOnClickListener { startService(Intent(this@RecordingService, RecordingService::class.java).setAction(ACTION_SAVE)) }
+            contentDescription = "Arraste para mover. Toque para salvar os últimos 30 segundos."
+            isClickable = true
+            isFocusable = false
         }
+        val metrics = resources.displayMetrics
+        val maxX = (metrics.widthPixels - size).coerceAtLeast(0)
+        val maxY = (metrics.heightPixels - size).coerceAtLeast(0)
+        val savedX = prefs.getInt("bubble_x", -1)
+        val savedY = prefs.getInt("bubble_y", -1)
         val params = WindowManager.LayoutParams(
             size, size,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; x = (12 * resources.displayMetrics.density).toInt() }
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = if (savedX >= 0) savedX.coerceIn(0, maxX) else (maxX - (12 * density).toInt()).coerceAtLeast(0)
+            y = if (savedY >= 0) savedY.coerceIn(0, maxY) else (metrics.heightPixels * 0.42f).toInt().coerceIn(0, maxY)
+        }
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        view.setOnTouchListener(object : android.view.View.OnTouchListener {
+            private var downX = 0f
+            private var downY = 0f
+            private var startX = 0
+            private var startY = 0
+            private var dragging = false
+            override fun onTouch(v: android.view.View, event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.rawX; downY = event.rawY
+                        startX = params.x; startY = params.y
+                        dragging = false
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = (event.rawX - downX).toInt()
+                        val dy = (event.rawY - downY).toInt()
+                        if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
+                        if (dragging) {
+                            params.x = (startX + dx).coerceIn(0, maxX)
+                            params.y = (startY + dy).coerceIn(0, maxY)
+                            try { windowManager?.updateViewLayout(view, params) } catch (_: Exception) {}
+                        }
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        if (dragging) {
+                            prefs.edit().putInt("bubble_x", params.x).putInt("bubble_y", params.y).apply()
+                        } else {
+                            v.performClick()
+                        }
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> return true
+                }
+                return true
+            }
+        })
+        view.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            startService(Intent(this@RecordingService, RecordingService::class.java).setAction(ACTION_SAVE))
+        }
         try { windowManager?.addView(view, params); bubble = view }
         catch (_: Exception) { bubble = null; throw IllegalStateException("Não foi possível exibir a bolinha flutuante.") }
     }
